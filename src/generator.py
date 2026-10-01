@@ -23,7 +23,6 @@ class QwenGenerator(BaseGenerator):
         if self._model is not None:
             return
         try:
-            import torch
             from transformers import AutoModelForCausalLM, AutoTokenizer
         except ImportError as exc:
             raise RuntimeError(
@@ -70,4 +69,8 @@ class QwenGenerator(BaseGenerator):
             do_sample=False,
         )
         generated = output[0][inputs.input_ids.shape[1]:]
-        return self._tokenizer.decode(generated, skip_special_tokens=True).strip()
+        decoded = self._tokenizer.decode(
+            generated,
+            skip_special_tokens=True,
+        )
+        return str(decoded).strip()

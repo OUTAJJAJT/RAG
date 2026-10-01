@@ -23,7 +23,8 @@ class Indexer:
         files = self.loader.get_files()
         for path in tqdm(files, desc="Indexing", unit="file"):
             text = self.loader.read_file(path)
-            chunker = self.python_chunker if path.suffix == ".py" else self.text_chunker
+            chunker = self.python_chunker if path.suffix == ".py" \
+                else self.text_chunker
             chunks.extend(chunker.chunk(text, str(path)))
         return chunks
 
@@ -33,7 +34,8 @@ class Indexer:
         path = Path(output_path)
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8") as file:
-            json.dump([chunk.model_dump() for chunk in chunks], file, ensure_ascii=False)
+            json.dump([chunk.model_dump() for chunk in chunks],
+                      file, ensure_ascii=False)
 
     @staticmethod
     def load(input_path: str) -> list[Chunk]:

@@ -1,0 +1,244 @@
+{
+  "rag_questions": [
+    {
+      "question_id": "q1",
+      "question": "What is PagedAttention?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/docs/design/paged_attention.md",
+          "first_character_index": 0,
+          "last_character_index": 1509
+        }
+      ],
+      "answer": "The historical PagedAttention design uses paged KV caches, with key and value data stored in separate blocks. The referenced document describes an earlier attention-kernel implementation."
+    },
+    {
+      "question_id": "q2",
+      "question": "What is the purpose of KVCacheBlocks in vLLM?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/kv_cache_manager.py",
+          "first_character_index": 583,
+          "last_character_index": 2397
+        }
+      ],
+      "answer": "KVCacheBlocks represents the allocation result of KVCacheManager and provides an interface between the scheduler and cache manager, hiding internal cache-manager data structures."
+    },
+    {
+      "question_id": "q3",
+      "question": "What CUDA graph modes are defined in vLLM?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/config/compilation.py",
+          "first_character_index": 911,
+          "last_character_index": 2088
+        }
+      ],
+      "answer": "CUDAGraphMode defines NONE, PIECEWISE, FULL, FULL_DECODE_ONLY and FULL_AND_PIECEWISE."
+    },
+    {
+      "question_id": "q4",
+      "question": "What warning is included in the Paged Attention design document?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/docs/design/paged_attention.md",
+          "first_character_index": 0,
+          "last_character_index": 1509
+        }
+      ],
+      "answer": "The document is historical, based on the original vLLM paper, and no longer describes the code currently used in vLLM."
+    },
+    {
+      "question_id": "q5",
+      "question": "What does the KVCacheManager usage method return?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/kv_cache_manager.py",
+          "first_character_index": 3857,
+          "last_character_index": 4049
+        }
+      ],
+      "answer": "It returns the KV cache usage as a value between 0.0 and 1.0, obtained from self.block_pool.get_usage()."
+    },
+    {
+      "question_id": "q6",
+      "question": "Which compilation levels are defined by CompilationLevel?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/config/compilation.py",
+          "first_character_index": 745,
+          "last_character_index": 909
+        }
+      ],
+      "answer": "NO_COMPILATION = 0, DYNAMO_AS_IS = 1, DYNAMO_ONCE = 2 and PIECEWISE = 3."
+    },
+    {
+      "question_id": "q7",
+      "question": "What information does TorchSDPAMetadata store in block_tables?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/attention/backends/cpu_attn.py",
+          "first_character_index": 3097,
+          "last_character_index": 5023
+        }
+      ],
+      "answer": "It stores block addresses for each sequence, mapping sequence IDs to physical blocks in the KV cache."
+    },
+    {
+      "question_id": "q8",
+      "question": "Which scheduling policies are supported by the V1 scheduler?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/sched/scheduler.py",
+          "first_character_index": 3834,
+          "last_character_index": 5834
+        }
+      ],
+      "answer": "The V1 scheduler supports priority and FCFS scheduling."
+    },
+    {
+      "question_id": "q9",
+      "question": "How does the V1 scheduler handle prefill and decoding phases?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/sched/scheduler.py",
+          "first_character_index": 7403,
+          "last_character_index": 9403
+        }
+      ],
+      "answer": "The scheduler does not explicitly distinguish prefill and decoding phases. It schedules tokens so that each request's num_computed_tokens catches up with num_tokens_with_spec."
+    },
+    {
+      "question_id": "q10",
+      "question": "What happens when num_new_tokens is zero during scheduling?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/sched/scheduler.py",
+          "first_character_index": 9403,
+          "last_character_index": 11403
+        }
+      ],
+      "answer": "The scheduler skips the current request and continues to the next one. This can allow lower-priority requests to be scheduled, rather than strictly following FCFS."
+    },
+    {
+      "question_id": "q11",
+      "question": "What is the purpose of BlockPool in vLLM?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/block_pool.py",
+          "first_character_index": 606,
+          "last_character_index": 1196
+        }
+      ],
+      "answer": "BlockPool manages KV-cache blocks, providing allocation, freeing and caching operations. It maintains a free-block queue and a mapping from block hashes to cached blocks."
+    },
+    {
+      "question_id": "q12",
+      "question": "What data structure does BlockPool use to manage free blocks?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/block_pool.py",
+          "first_character_index": 1196,
+          "last_character_index": 3007
+        }
+      ],
+      "answer": "BlockPool uses FreeKVCacheBlockQueue, which manages a doubly linked list of free blocks, including potential eviction candidates."
+    },
+    {
+      "question_id": "q13",
+      "question": "What does BlockPool.get_cached_block return on a cache miss?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/block_pool.py",
+          "first_character_index": 3008,
+          "last_character_index": 4003
+        }
+      ],
+      "answer": "It returns None if a cached block cannot be found for any requested KV-cache group."
+    },
+    {
+      "question_id": "q14",
+      "question": "What does BlockPool.cache_full_blocks do?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/block_pool.py",
+          "first_character_index": 4004,
+          "last_character_index": 6004
+        }
+      ],
+      "answer": "It caches full blocks for prefix caching by updating their block-hash metadata and registering them in cached_block_hash_to_block."
+    },
+    {
+      "question_id": "q15",
+      "question": "How does KVCacheCoordinator initialize its cache managers?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/kv_cache_coordinator.py",
+          "first_character_index": 666,
+          "last_character_index": 1590
+        }
+      ],
+      "answer": "It creates a shared BlockPool and constructs a single-type KV-cache manager for each configured KV-cache group."
+    },
+    {
+      "question_id": "q16",
+      "question": "How does KVCacheCoordinator calculate the number of blocks to allocate?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/kv_cache_coordinator.py",
+          "first_character_index": 1591,
+          "last_character_index": 2469
+        }
+      ],
+      "answer": "It calls get_num_blocks_to_allocate on each single-type manager and sums the returned block counts."
+    },
+    {
+      "question_id": "q17",
+      "question": "What does KVCacheCoordinator.allocate_new_blocks return?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/core/kv_cache_coordinator.py",
+          "first_character_index": 3039,
+          "last_character_index": 3676
+        }
+      ],
+      "answer": "It returns a tuple containing the newly allocated KV-cache block lists from its single-type managers."
+    },
+    {
+      "question_id": "q18",
+      "question": "Which data types does TorchSDPABackend support?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/v1/attention/backends/cpu_attn.py",
+          "first_character_index": 1325,
+          "last_character_index": 3084
+        }
+      ],
+      "answer": "TorchSDPABackend supports torch.float16, torch.bfloat16 and torch.float32."
+    },
+    {
+      "question_id": "q19",
+      "question": "What are the three main parts of CompilationConfig?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/config/compilation.py",
+          "first_character_index": 4065,
+          "last_character_index": 6065
+        }
+      ],
+      "answer": "CompilationConfig organizes settings into top-level compilation control, CUDA Graph capture and Inductor compilation."
+    },
+    {
+      "question_id": "q20",
+      "question": "When does CUDAGraphWrapper capture or replay a CUDA graph?",
+      "sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/vllm/compilation/cuda_graph.py",
+          "first_character_index": 1169,
+          "last_character_index": 2547
+        }
+      ],
+      "answer": "When the requested runtime mode matches the wrapper's mode, it captures a new graph if the batch descriptor has no cached entry, or replays the existing graph otherwise. If modes do not match or the mode is NONE, it directly calls the wrapped runnable."
+    }
+  ]
+}
