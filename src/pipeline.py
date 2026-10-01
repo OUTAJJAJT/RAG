@@ -6,7 +6,7 @@ from .indexer import Indexer
 from .models import Chunk
 from .hybrid_retriever import HybridRetriever
 from .search_service import SearchService
-from .reranker import CrossEncoderReranker
+# from .reranker import CrossEncoderReranker
 
 
 class RagPipeline:
@@ -25,22 +25,32 @@ class RagPipeline:
         self.search_service: SearchService | None = None
 
     def load(self) -> None:
-        """Load the index and initialize Hybrid RRF."""
-
         self.chunks = Indexer.load(self.index_path)
 
         retriever = HybridRetriever()
         retriever.fit(self.chunks)
 
-        reranker = CrossEncoderReranker(
-            self.reranker_model_name
-        )
-
         self.search_service = SearchService(
             retriever=retriever,
-            reranker=reranker,
-            candidate_k=20,
+            reranker=None,
         )
+    # def load(self) -> None:
+    #     """Load the index and initialize Hybrid RRF."""
+
+    #     self.chunks = Indexer.load(self.index_path)
+
+    #     retriever = HybridRetriever()
+    #     retriever.fit(self.chunks)
+
+    #     reranker = CrossEncoderReranker(
+    #         self.reranker_model_name
+    #     )
+
+    #     self.search_service = SearchService(
+    #         retriever=retriever,
+    #         reranker=None,
+    #         # candidate_k=10,
+    #     )
 
     def require_search(self) -> SearchService:
         """Return the loaded search service."""

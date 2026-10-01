@@ -48,12 +48,16 @@ class QwenGenerator(BaseGenerator):
                 "role": "system",
                 "content": (
                     "Answer using only the provided repository context. "
-                    "If the context is insufficient, say so. Do not invent facts."
+                    "If the context is insufficient, say so. "
+                    "Do not invent facts."
                 ),
             },
             {
                 "role": "user",
-                "content": f"CONTEXT:\n{context}\n\nQUESTION:\n{question}",
+                "content": (
+                    f"QUESTION:\n{question}\n\n"
+                    f"CONTEXT:\n{context}"
+                ),
             },
         ]
         prompt = self._tokenizer.apply_chat_template(

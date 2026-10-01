@@ -6,15 +6,39 @@
 This project implements a Retrieval-Augmented Generation pipeline over the supplied vLLM repository. It indexes source files, retrieves relevant source spans with TF-IDF, augments a prompt with those spans, and generates grounded answers with `Qwen/Qwen3-0.6B`.
 
 ## System architecture
-`FileLoader -> Python/Markdown Chunkers -> Indexer -> TF-IDF Retriever -> SearchService -> ContextBuilder -> QwenGenerator`.
+The project follows an object-oriented Retrieval-Augmented Generation pipeline:
 
-Pydantic models validate the JSON exchanged between retrieval, evaluation, and generation stages. The implementation uses service classes and abstract interfaces to keep the project object-oriented.
+FileLoader -> Python/Markdown Chunkers -> Indexer -> TF-IDF + BM25 -> RRF Hybrid Retriever -> SearchService -> ContextBuilder -> NeighborExpander -> QwenGenerator
+
+Source files are loaded and split using language-specific chunkers. The resulting chunks are persisted under data/processed/.
+
+Retrieval combines two lexical approaches:
+
+TF-IDF retrieval based on vector-space similarity.
+
+BM25 retrieval based on probabilistic lexical relevance.
+
+The rankings produced by both retrievers are combined using Reciprocal Rank Fusion (RRF). The highest-ranked source locations are then passed to the context-building stage.
+
+For answer generation, the retrieved chunks can be expanded with neighboring chunks to provide additional local context while respecting a bounded context size. The resulting context is provided to Qwen/Qwen3-0.6B.
+
+Pydantic models validate the JSON exchanged between retrieval, evaluation, and generation stages. Service classes and abstract interfaces are used throughout the implementation to maintain an object-oriented design.
 
 ## Chunking strategy
 Python files are parsed with `ast` so top-level functions and classes form natural boundaries. Oversized nodes are split to guarantee a maximum source length of 2000 characters. Markdown/text files prefer paragraph boundaries and fall back to the configured maximum size.
 
 ## Retrieval method
-The lexical index uses TF-IDF with unigram and bigram features. Queries are transformed with the fitted vocabulary and ranked by cosine similarity. Search results expose exact corpus paths and character spans.
+The retrieval system uses a hybrid lexical approach combining TF-IDF and BM25.
+
+The TF-IDF retriever indexes corpus text using unigram and bigram features and ranks chunks using cosine similarity. It also incorporates source-path information to improve retrieval for repository-specific terminology.
+
+The BM25 retriever provides a complementary lexical ranking based on term frequency and document-length normalization.
+
+The two ranked result sets are combined using Reciprocal Rank Fusion (RRF). This improves retrieval robustness without requiring a large semantic embedding model.
+
+Search results contain the exact corpus file path together with the first and last character indices of each retrieved chunk. This allows retrieval results to be directly compared with the reference source locations during evaluation.
+
+A cross-encoder reranker was also tested experimentally. Although it slightly improved recall, it significantly increased retrieval time, so it is not enabled in the default mandatory pipeline.
 
 ## Instructions
 Install dependencies:
@@ -40,7 +64,7 @@ Search a dataset:
 ```bash
 uv run python -m src search_dataset \
   --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
-  --k 10 \
+  --k 5 \
   --save_directory data/output/search_results/UnansweredQuestions
 ```
 
@@ -67,7 +91,18 @@ uv run python -m src evaluate \
 ```
 
 ## Performance analysis
-Measure indexing time, retrieval throughput, and recall on the provided datasets. The project target is indexing within five minutes, retrieval of 200 questions within 90 seconds, recall@5 of at least 80% for documentation questions and 50% for code questions. Record measured results here after running the official datasets.
+The final mandatory retrieval pipeline uses hybrid TF-IDF and BM25 retrieval with Reciprocal Rank Fusion and no cross-encoder reranking.
+
+Measured results on the supplied public vLLM datasets:
+
+Metric	Measured result	Requirement
+Full corpus indexing	6.718 seconds	<= 300 seconds
+Retrieval of 200 questions	25.014 seconds	<= 90 seconds
+Documentation Recall@5	81.00%	>= 80%
+Code Recall@5	65.66%	>= 50%
+The corpus produced 38,072 indexed chunks with a configured maximum chunk size of 2000 characters.
+
+The cross-encoder reranker was intentionally excluded from the default pipeline after benchmarking showed that its small recall improvement did not justify its substantial retrieval-time cost. Hybrid lexical retrieval alone satisfied both recall thresholds while remaining comfortably within the required throughput limit.
 
 ## Design decisions
 The index stores exact source text and character offsets so retrieved locations remain directly comparable with the evaluator. Generation is lazy-loaded so retrieval commands do not pay the cost of loading the language model. The context builder resolves retrieved locations back to indexed text and limits prompt size.
