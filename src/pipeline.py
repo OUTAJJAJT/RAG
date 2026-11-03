@@ -6,7 +6,6 @@ from .indexer import Indexer
 from .models import Chunk
 from .bm25_retriever import BM25Retriever
 from .search_service import SearchService
-# from .reranker import CrossEncoderReranker
 
 
 class RagPipeline:
@@ -15,11 +14,9 @@ class RagPipeline:
         self,
         index_path: str = "data/processed/chunks.json",
         model_name: str = "Qwen/Qwen3-0.6B",
-        reranker_model_name: str = "cross-encoder/ms-marco-MiniLM-L6-v2",
     ) -> None:
         self.index_path = index_path
         self.model_name = model_name
-        self.reranker_model_name = reranker_model_name
 
         self.chunks: list[Chunk] = []
         self.search_service: SearchService | None = None
@@ -29,11 +26,7 @@ class RagPipeline:
 
         retriever = BM25Retriever()
         retriever.fit(self.chunks)
-
-        self.search_service = SearchService(
-            retriever=retriever,
-            reranker=None,
-        )
+        self.search_service = SearchService(retriever=retriever)
 
     def require_search(self) -> SearchService:
         """Return the loaded search service."""
