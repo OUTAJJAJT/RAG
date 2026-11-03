@@ -4,7 +4,7 @@ from .context_builder import ContextBuilder
 from .generator import QwenGenerator
 from .indexer import Indexer
 from .models import Chunk
-from .hybrid_retriever import HybridRetriever
+from .bm25_retriever import BM25Retriever
 from .search_service import SearchService
 # from .reranker import CrossEncoderReranker
 
@@ -27,30 +27,13 @@ class RagPipeline:
     def load(self) -> None:
         self.chunks = Indexer.load(self.index_path)
 
-        retriever = HybridRetriever()
+        retriever = BM25Retriever()
         retriever.fit(self.chunks)
 
         self.search_service = SearchService(
             retriever=retriever,
             reranker=None,
         )
-    # def load(self) -> None:
-    #     """Load the index and initialize Hybrid RRF."""
-
-    #     self.chunks = Indexer.load(self.index_path)
-
-    #     retriever = HybridRetriever()
-    #     retriever.fit(self.chunks)
-
-    #     reranker = CrossEncoderReranker(
-    #         self.reranker_model_name
-    #     )
-
-    #     self.search_service = SearchService(
-    #         retriever=retriever,
-    #         reranker=None,
-    #         # candidate_k=10,
-    #     )
 
     def require_search(self) -> SearchService:
         """Return the loaded search service."""

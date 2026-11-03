@@ -17,7 +17,8 @@ class FileLoader:
         return sorted(
             path
             for path in self.root_path.rglob("*")
-            if path.is_file() and path.suffix.lower() in self.SUPPORTED_SUFFIXES
+            if path.is_file() and path.suffix.lower() in
+            self.SUPPORTED_SUFFIXES
         )
 
     @staticmethod

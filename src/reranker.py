@@ -51,28 +51,34 @@ class CrossEncoderReranker(BaseReranker):
         chunks: list[Chunk],
         k: int,
     ) -> list[Chunk]:
+        """Rerank candidate chunks using batched inference."""
 
-        if not chunks:
+        if not chunks or k <= 0:
             return []
 
+        batch_size = 16
         scores: list[float] = []
 
-        with torch.no_grad():
-            for chunk in chunks:
+        with torch.inference_mode():
+            for start in range(0, len(chunks), batch_size):
+                batch = chunks[start:start + batch_size]
 
                 inputs = self.tokenizer(
-                    query,
-                    chunk.text,
+                    [query] * len(batch),
+                    [chunk.text for chunk in batch],
                     return_tensors="pt",
+                    padding=True,
                     truncation=True,
                     max_length=self.max_length,
                 )
 
-                output = self.model(**inputs)
+                outputs = self.model(**inputs)
 
-                score = output.logits.squeeze().item()
+                batch_scores = (
+                    outputs.logits.reshape(-1).tolist()
+                )
 
-                scores.append(score)
+                scores.extend(batch_scores)
 
         ranked = sorted(
             zip(scores, chunks),

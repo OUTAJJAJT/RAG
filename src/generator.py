@@ -41,32 +41,43 @@ class QwenGenerator(BaseGenerator):
         if not question.strip():
             return ""
         if not context.strip():
-            return "I could not find relevant information in the retrieved sources."
+            return "I could not find relevant information in the \
+retrieved sources."
         self._load()
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "Answer using only the provided repository context. "
-                    "If the context is insufficient, say so. "
-                    "Do not invent facts."
+                    "You answer questions about source code and documentation."
+                    "Use only facts explicitly supported by \
+the provided context. "
+                    "Write a short factual sentence rather than starting with "
+                    "Yes or No. "
+                    "Preserve negative statements exactly: if the source says "
+                    "something is not required, state that it is not required."
+                    "If the answer is absent, respond with "
+                    "'Insufficient information in the provided context.' "
+                    "Never invent information."
                 ),
             },
             {
                 "role": "user",
                 "content": (
+                    f"CONTEXT:\n{context}\n\n"
                     f"QUESTION:\n{question}\n\n"
-                    f"CONTEXT:\n{context}"
+                    "State the answer as a factual sentence."
                 ),
             },
         ]
+
         prompt = self._tokenizer.apply_chat_template(
             messages,
             tokenize=False,
             add_generation_prompt=True,
             enable_thinking=False,
         )
-        inputs = self._tokenizer([prompt], return_tensors="pt").to(self._model.device)
+        inputs = self._tokenizer([prompt],
+                                 return_tensors="pt").to(self._model.device)
         output = self._model.generate(
             **inputs,
             max_new_tokens=384,

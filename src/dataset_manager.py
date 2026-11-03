@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-from .models import RagDataset, StudentSearchResults, StudentSearchResultsAndAnswer
+from .models import RagDataset, StudentSearchResults, \
+    StudentSearchResultsAndAnswer
 
 
 class DatasetManager:
@@ -27,13 +28,16 @@ class DatasetManager:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with output_path.open("w", encoding="utf-8") as file:
             json.dump(
-                getattr(model, "model_dump")(), file, indent=2, ensure_ascii=False
+                getattr(model, "model_dump")(), file, indent=2,
+                ensure_ascii=False
             )
 
-    def save_search_results(self, results: StudentSearchResults, path: str) -> None:
+    def save_search_results(self, results: StudentSearchResults,
+                            path: str) -> None:
         """Save retrieval results."""
         self._save(results, Path(path))
 
-    def save_answers(self, results: StudentSearchResultsAndAnswer, path: str) -> None:
+    def save_answers(self, results: StudentSearchResultsAndAnswer,
+                     path: str) -> None:
         """Save retrieval results with generated answers."""
         self._save(results, Path(path))

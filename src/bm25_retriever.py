@@ -19,45 +19,74 @@ class BM25Retriever(BaseRetriever):
 
     @staticmethod
     def _tokenize(text: str) -> list[str]:
-        """Normalize identifiers and tokenize text."""
+        """Tokenize text while preserving complete code identifiers."""
 
-        # CUDAGraphMode -> CUDA Graph Mode
         text = re.sub(
             r"([A-Z]+)([A-Z][a-z])",
             r"\1 \2",
             text,
         )
 
-        # PagedAttention -> Paged Attention
         text = re.sub(
             r"([a-z0-9])([A-Z])",
             r"\1 \2",
             text,
         )
 
-        return re.findall(
-            r"[a-z0-9]+",
-            text.lower(),
-        )
+        words = re.findall(r"[a-z0-9_]+", text.lower())
+
+        tokens = []
+
+        for word in words:
+            tokens.append(word)
+
+            if "_" in word:
+                tokens.extend(
+                    part for part in word.split("_") if part
+                )
+
+        return tokens
 
     def fit(self, chunks: list[Chunk]) -> None:
-        """Build the BM25 index."""
+        """Build BM25 with neighboring context for Markdown files."""
 
         self.chunks = [
             chunk
             for chunk in chunks
-            if len(chunk.text.strip()) >= 100
+            if chunk.text.strip()
         ]
 
         if not self.chunks:
             raise ValueError("No searchable chunks found")
 
-        tokenized_corpus = [
-            self._tokenize(chunk.text)
-            for chunk in self.chunks
-        ]
+        previous_chunks: dict[str, Chunk] = {}
+        tokenized_corpus: list[list[str]] = []
 
-        self.model = BM25Okapi(tokenized_corpus)
+        for chunk in self.chunks:
+            searchable_text = chunk.text
+
+            if chunk.file_path.endswith(".md"):
+                previous = previous_chunks.get(chunk.file_path)
+
+                if (
+                    previous is not None
+                    and previous.last_character_index
+                    == chunk.first_character_index
+                ):
+                    context = previous.text[-250:]
+                    searchable_text = context + "\n" + chunk.text
+
+            tokenized_corpus.append(
+                self._tokenize(searchable_text)
+            )
+
+            previous_chunks[chunk.file_path] = chunk
+
+        self.model = BM25Okapi(
+            tokenized_corpus,
+            k1=1.5,
+            b=0.5,
+        )
 
     def search(self, query: str, k: int = 5) -> list[Chunk]:
         """Return the k highest-scoring chunks."""

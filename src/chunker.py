@@ -115,16 +115,19 @@ class PythonChunker(BaseChunker):
                 continue
             start, end = self._node_range(node, text, offsets)
             if cursor < start:
-                chunks.extend(self._split_region(text, file_path, cursor, start))
+                chunks.extend(self._split_region(text, file_path,
+                                                 cursor, start))
             if end - start <= self.max_chunk_size:
                 chunks.append(self._make(text, file_path, start, end))
             elif isinstance(node, ast.ClassDef):
                 chunks.extend(
-                    self._split_large_class(node, text, file_path, offsets)
+                    self._split_large_class(node, text,
+                                            file_path, offsets)
                 )
             else:
                 chunks.extend(self._split_region(text, file_path, start, end))
             cursor = end
         if cursor < len(text):
-            chunks.extend(self._split_region(text, file_path, cursor, len(text)))
+            chunks.extend(self._split_region(text, file_path,
+                                             cursor, len(text)))
         return chunks

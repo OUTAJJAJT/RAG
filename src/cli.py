@@ -21,7 +21,8 @@ class CLI:
     def _guard(action: Callable[[], None]) -> None:
         try:
             action()
-        except (FileNotFoundError, json.JSONDecodeError, ValidationError, ValueError,
+        except (FileNotFoundError, json.JSONDecodeError,
+                ValidationError, ValueError,
                 RuntimeError, OSError) as exc:
             print(f"Error: {exc}")
 
@@ -80,7 +81,8 @@ class CLI:
     ) -> None:
         """Retrieve context and answer one query."""
         def action() -> None:
-            pipeline = RagPipeline(index_path=index_path, model_name=model_name)
+            pipeline = RagPipeline(index_path=index_path,
+                                   model_name=model_name)
             result = pipeline.require_search().search(query, k)
             answer = pipeline.answer_service().answer_result(result)
             print(answer.model_dump_json(indent=2))
@@ -97,9 +99,11 @@ class CLI:
         def action() -> None:
             manager = DatasetManager()
             results = manager.load_search_results(student_search_results_path)
-            pipeline = RagPipeline(index_path=index_path, model_name=model_name)
+            pipeline = RagPipeline(index_path=index_path,
+                                   model_name=model_name)
             answers = pipeline.answer_service().answer_dataset(results)
-            output = Path(save_directory) / Path(student_search_results_path).name
+            output = Path(save_directory) / Path(student_search_results_path).\
+                name
             manager.save_answers(answers, str(output))
             print(f"Saved student_search_results_and_answer to {output}")
         self._guard(action)

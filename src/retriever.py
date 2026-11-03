@@ -27,14 +27,6 @@ class TfidfRetriever(BaseRetriever):
     """Retrieve chunks using content and path TF-IDF."""
 
     def __init__(self) -> None:
-        # options = {
-        #     "token_pattern": r"(?u)\b\w+\b",
-        #     "ngram_range": (1, 2),
-        #     "sublinear_tf": True,
-        # }
-
-        # self.content_vectorizer = TfidfVectorizer(**options)
-        # self.path_vectorizer = TfidfVectorizer(**options)
         self.content_vectorizer = TfidfVectorizer(
             token_pattern=r"(?u)\b\w+\b",
             ngram_range=(1, 2),
@@ -79,19 +71,6 @@ class TfidfRetriever(BaseRetriever):
         text = re.sub(r"[_/.\\-]", " ", text)
 
         return text.lower()
-
-    # @staticmethod
-    # def _normalize(text: str) -> str:
-    #     """Normalize identifiers and separators."""
-    #     text = re.sub(
-    #         r"([a-z0-9])([A-Z])",
-    #         r"\1 \2",
-    #         text,
-    #     )
-
-    #     text = re.sub(r"[_/.\\-]", " ", text)
-
-    #     return text.lower()
 
     def fit(self, chunks: list[Chunk]) -> None:
         """Fit independent content and path representations."""

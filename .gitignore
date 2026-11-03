@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+
+# Editor
+.vscode/
+.idea/
+
+# Private evaluation datasets
+data/datasets/private/
+data/datasets/datasets_private.zip
+
+# Generated examination results
+evaluations/
+
+# Local benchmarking
+data/datasets/benchmark_200.json
+data/output/search_results/benchmark_200.json
+data/tests/
+
+# Local evaluation tools
+exams/
+moulinette/
+
+# Local diagnostic scripts
+scripts/
+
+# Generated RAG indexes
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated RAG outputs
+data/output/**
+!data/output/**/
+!data/output/**/.gitkeep
+
+# Local index backup
+*.json.old
+
+# Evaluation corpus and datasets
+data/raw/
+data/datasets/
+
+# Local tests
+tests/
+
+# Local evaluation scripts
+evaluation/
+
+# Local directory placeholders
+data/**/.gitkeep

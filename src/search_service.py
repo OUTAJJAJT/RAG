@@ -53,10 +53,12 @@ class SearchService:
             retrieved_sources=[self._source(chunk) for chunk in chunks],
         )
 
-    def search_dataset(self, dataset: RagDataset, k: int = 5) -> StudentSearchResults:
+    def search_dataset(self, dataset: RagDataset,
+                       k: int = 5) -> StudentSearchResults:
         """Search every question in a dataset."""
         results = [
             self.search(item.question, k, item.question_id)
-            for item in tqdm(dataset.rag_questions, desc="Searching", unit="question")
+            for item in tqdm(dataset.rag_questions,
+                             desc="Searching", unit="question")
         ]
         return StudentSearchResults(search_results=results, k=k)

@@ -1,5 +1,6 @@
 """Local recall@k evaluation."""
-from .models import AnsweredQuestion, MinimalSource, RagDataset, StudentSearchResults
+from .models import AnsweredQuestion, MinimalSource, RagDataset, \
+    StudentSearchResults
 
 
 class Evaluator:
@@ -14,7 +15,8 @@ class Evaluator:
             and retrieved.last_character_index > expected.first_character_index
         )
 
-    def evaluate(self, dataset: RagDataset, results: StudentSearchResults) -> float:
+    def evaluate(self, dataset: RagDataset,
+                 results: StudentSearchResults) -> float:
         """Return micro recall over all ground-truth sources."""
         by_id = {item.question_id: item for item in results.search_results}
         total_sources = 0
@@ -23,7 +25,8 @@ class Evaluator:
             if not isinstance(question, AnsweredQuestion):
                 continue
             result = by_id.get(question.question_id)
-            retrieved = [] if result is None else result.retrieved_sources[: results.k]
+            retrieved = [] if result is None \
+                else result.retrieved_sources[: results.k]
             for expected in question.sources:
                 total_sources += 1
                 if any(self._overlap(expected, item) for item in retrieved):

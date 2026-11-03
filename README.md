@@ -1,116 +1,185 @@
 *This project has been created as part of the 42 curriculum by hiouzddo.*
 
-# RAG against the machine
+# RAG Against the Machine
 
 ## Description
-This project implements a Retrieval-Augmented Generation pipeline over the supplied vLLM repository. It indexes source files, retrieves relevant source spans with TF-IDF, augments a prompt with those spans, and generates grounded answers with `Qwen/Qwen3-0.6B`.
 
-## System architecture
-The project follows an object-oriented Retrieval-Augmented Generation pipeline:
+RAG Against the Machine is a Retrieval-Augmented Generation (RAG) system designed to answer questions about the vLLM source code and documentation.
 
-FileLoader -> Python/Markdown Chunkers -> Indexer -> TF-IDF + BM25 -> RRF Hybrid Retriever -> SearchService -> ContextBuilder -> NeighborExpander -> QwenGenerator
+The project indexes the supplied vLLM repository, retrieves relevant source-code and documentation chunks using BM25, and uses a local language model (`Qwen/Qwen3-0.6B`) to generate answers grounded in the retrieved context.
 
-Source files are loaded and split using language-specific chunkers. The resulting chunks are persisted under data/processed/.
+The system preserves exact file paths and character offsets so retrieval results can be validated against reference source locations.
 
-Retrieval combines two lexical approaches:
+## System Architecture
 
-TF-IDF retrieval based on vector-space similarity.
+The implementation follows an object-oriented architecture with separate components for indexing, retrieval, context construction, and answer generation.
 
-BM25 retrieval based on probabilistic lexical relevance.
+**Indexing:**
 
-The rankings produced by both retrievers are combined using Reciprocal Rank Fusion (RRF). The highest-ranked source locations are then passed to the context-building stage.
+`FileLoader → Python/Markdown Chunkers → Indexer → chunks.json`
 
-For answer generation, the retrieved chunks can be expanded with neighboring chunks to provide additional local context while respecting a bounded context size. The resulting context is provided to Qwen/Qwen3-0.6B.
+**Retrieval:**
 
-Pydantic models validate the JSON exchanged between retrieval, evaluation, and generation stages. Service classes and abstract interfaces are used throughout the implementation to maintain an object-oriented design.
+`Question → BM25Retriever → SearchService → Retrieved Sources`
 
-## Chunking strategy
-Python files are parsed with `ast` so top-level functions and classes form natural boundaries. Oversized nodes are split to guarantee a maximum source length of 2000 characters. Markdown/text files prefer paragraph boundaries and fall back to the configured maximum size.
+**Answer generation:**
 
-## Retrieval method
-The retrieval system uses a hybrid lexical approach combining TF-IDF and BM25.
+`Retrieved Sources → ContextBuilder → AnswerService → QwenGenerator → Answer`
 
-The TF-IDF retriever indexes corpus text using unigram and bigram features and ranks chunks using cosine similarity. It also incorporates source-path information to improve retrieval for repository-specific terminology.
+Pydantic models validate the structured data exchanged between pipeline components.
 
-The BM25 retriever provides a complementary lexical ranking based on term frequency and document-length normalization.
+The default retrieval pipeline uses BM25 without hybrid fusion or cross-encoder reranking.
 
-The two ranked result sets are combined using Reciprocal Rank Fusion (RRF). This improves retrieval robustness without requiring a large semantic embedding model.
+## Chunking Strategy
 
-Search results contain the exact corpus file path together with the first and last character indices of each retrieved chunk. This allows retrieval results to be directly compared with the reference source locations during evaluation.
+Python files are processed using the `ast` module to identify natural boundaries such as functions and classes.
 
-A cross-encoder reranker was also tested experimentally. Although it slightly improved recall, it significantly increased retrieval time, so it is not enabled in the default mandatory pipeline.
+Markdown and text files are split using text boundaries, with a fallback for oversized sections.
+
+Chunks preserve their original file paths and character indices. The configured maximum chunk size is 2,000 characters.
+
+The latest indexing run produced 38,045 chunks.
+
+## Retrieval Method
+
+The active retrieval method is BM25, implemented using `rank-bm25`.
+
+The retriever uses:
+
+- `k1 = 1.5`
+- `b = 0.5`
+- Tokenization that preserves complete code identifiers and splits snake_case components
+- CamelCase normalization
+- Up to 250 characters of preceding context for adjacent Markdown chunks during indexing
+
+The additional Markdown context is used only to construct the searchable representation. Retrieved chunks retain their original text and source coordinates.
+
+A cross-encoder reranker and alternative lexical retrieval approaches were explored experimentally, but they are not enabled in the default pipeline.
+
+## Answer Generation
+
+Answer generation uses `Qwen/Qwen3-0.6B` through Hugging Face Transformers.
+
+The model is loaded lazily, so retrieval-only commands do not require loading the language model.
+
+The generator:
+
+- Uses retrieved context to answer questions
+- Requests short factual responses
+- Instructs the model not to invent unsupported information
+- Handles empty questions and empty context
+- Uses deterministic generation (`do_sample=False`)
+- Limits generation to 384 new tokens
 
 ## Instructions
+
+### Installation
+
 Install dependencies:
 
 ```bash
 make install
 ```
 
-Place the supplied vLLM corpus under `data/raw/vllm-0.10.1/`, then build the index:
+The project requires Python 3.10 or later and uses `uv` for dependency management.
+
+### Indexing
+
+Ensure the supplied vLLM repository is available at:
+
+`data/raw/vllm-0.10.1/`
+
+Build the index:
 
 ```bash
 uv run python -m src index --max_chunk_size 2000
 ```
 
-Search one question:
+The generated index is saved to:
+
+`data/processed/chunks.json`
+
+The index is generated locally and is not required to be committed to Git.
+
+### Search a question
 
 ```bash
 uv run python -m src search "How does paged attention work?" --k 5
 ```
 
-Search a dataset:
+### Search a dataset
 
 ```bash
 uv run python -m src search_dataset \
   --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
-  --k 5 \
-  --save_directory data/output/search_results/UnansweredQuestions
+  --k 10
 ```
 
-Answer one question:
+### Generate an answer
 
 ```bash
 uv run python -m src answer "How does paged attention work?" --k 5
 ```
 
-Generate dataset answers:
+### Code quality checks
 
 ```bash
-uv run python -m src answer_dataset \
-  --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
-  --save_directory data/output/search_results_and_answer/UnansweredQuestions
+make lint
 ```
 
-Evaluate locally:
+## Performance Analysis
 
-```bash
-uv run python -m src evaluate \
-  --student_search_results_path data/output/search_results/AnsweredQuestions/dataset_docs_public.json \
-  --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json
-```
+The following results were obtained using the official retrieval examination on the supplied vLLM corpus.
 
-## Performance analysis
-The final mandatory retrieval pipeline uses hybrid TF-IDF and BM25 retrieval with Reciprocal Rank Fusion and no cross-encoder reranking.
+| Metric | Measured result | Requirement | Status |
+|---|---|---|---|
+| Indexing time | 6 seconds | ≤300 seconds | PASS |
+| Retrieval throughput (200 questions) | 20 seconds | ≤90 seconds | PASS |
+| Documentation Recall@5 | 80% | ≥80% | PASS |
+| Code Recall@5 | 60% | ≥50% | PASS |
 
-Measured results on the supplied public vLLM datasets:
+**Official retrieval examination: 4/4 PASS**
 
-Metric	Measured result	Requirement
-Full corpus indexing	6.718 seconds	<= 300 seconds
-Retrieval of 200 questions	25.014 seconds	<= 90 seconds
-Documentation Recall@5	81.00%	>= 80%
-Code Recall@5	65.66%	>= 50%
-The corpus produced 38,072 indexed chunks with a configured maximum chunk size of 2000 characters.
+The edge-case examination also passed all four checks, covering empty queries, gibberish queries, `k=0`, and nonexistent dataset paths without uncaught tracebacks.
 
-The cross-encoder reranker was intentionally excluded from the default pipeline after benchmarking showed that its small recall improvement did not justify its substantial retrieval-time cost. Hybrid lexical retrieval alone satisfied both recall thresholds while remaining comfortably within the required throughput limit.
+Three answer-generation examples were reviewed as satisfactory under the examination's stated criteria.
 
-## Design decisions
-The index stores exact source text and character offsets so retrieved locations remain directly comparable with the evaluator. Generation is lazy-loaded so retrieval commands do not pay the cost of loading the language model. The context builder resolves retrieved locations back to indexed text and limits prompt size.
+## Design Decisions
 
-## Challenges faced
-Important challenges include preserving exact character ranges while using syntax-aware chunking, keeping every source under 2000 characters, matching code-oriented vocabulary with natural-language questions, and grounding a small language model in limited retrieved context.
+**BM25 instead of hybrid retrieval:** BM25 provided sufficient retrieval quality while remaining fast enough for the throughput requirements.
+
+**Contextual Markdown indexing:** Including a small amount of preceding context helps connect information distributed across adjacent Markdown chunks without modifying the returned source ranges.
+
+**Exact source offsets:** Source locations remain traceable and compatible with evaluation.
+
+**Lazy model loading:** The language model is initialized only when generation is required.
+
+**Object-oriented design:** Retrieval, indexing, context construction, and generation are implemented as separate components with defined responsibilities.
+
+## Challenges Faced
+
+Key challenges included:
+
+- Preserving exact source positions during chunking
+- Improving retrieval of code identifiers from natural-language questions
+- Balancing documentation recall against code recall
+- Keeping retrieval fast enough for the examination
+- Preventing unsupported answer generation
+- Maintaining a reproducible indexing workflow
 
 ## Resources
-Useful references include Python `ast`, scikit-learn TF-IDF/cosine-similarity documentation, Pydantic documentation, Hugging Face Transformers documentation, and the Qwen model documentation.
 
-AI was used as a learning and review aid for architecture discussion, debugging, explanations of TF-IDF/RAG concepts, and code review. The implementation should be understood and tested by the student before evaluation.
+References used during development include:
+
+- Python documentation — `ast` module
+- BM25 and `rank-bm25` documentation
+- Pydantic documentation
+- Hugging Face Transformers documentation
+- Qwen model documentation
+- vLLM source code and documentation
+
+### AI Usage
+
+AI tools were used to support learning, architecture discussions, debugging, algorithm explanations, testing strategies, and code review.
+
+The implementation, design decisions, and examination results should be understood and verified by the student before evaluation.
